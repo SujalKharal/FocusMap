@@ -14,6 +14,35 @@ if not "Continue" in st.session_state:
 else:
     tasks = st.session_state["tasks"]
 
+if "OverwriteTask" in st.session_state:
+    decision = st.session_state["OverwriteTask"]
+    if decision != None:
+        if decision and "PendingTask" in st.session_state and st.session_state["PendingTask"] != None:
+            pendingTask = st.session_state["PendingTask"]
+            tasks[pendingTask["TaskName"]] = pendingTask.copy()
+            tasks[pendingTask["TaskName"]].pop("TaskName", None)
+            st.session_state["tasks"] = tasks
+            st.session_state["OverwriteTask"] = None
+            st.session_state["PendingTask"] = None
+            
+
+if not "OverwriteTask" in st.session_state:
+    st.session_state["OverwriteTask"] = None
+
+if not "PendingTask" in st.session_state:
+    st.session_state["PendingTask"] = None
+@st.dialog("Confirm Action")
+def show_popup(task, dismissible = False):
+    st.write(f"The Task '{task}' Already Exists")
+    st.write("Would You Like To Overwrite The Previous Task")
+    if st.button("Yes"):
+        st.session_state["OverwriteTask"] = True     
+        st.rerun() 
+    elif st.button("No"):
+        st.session_state["OverwriteTask"] = False
+        st.session_state["PendingTask"] = None
+        st.rerun() 
+
 with st.form("Data Regarding Task"):
     subject = st.text_input("Enter The Subject")
     task = st.text_input("Enter The Task Name")
@@ -32,14 +61,26 @@ with st.form("Data Regarding Task"):
         if not task.strip():
             st.session_state["Rerun"] = True
             st.rerun()
-        tasks[task] = {"subject" : subject,
-                        "difficulty" : difficulty,
-                        "weight" : marksWeight,
-                        "confidence" : confidence,
-                        "urgency" : urgency,
-                        "priority_score" : priority_score
+        if task in tasks:
+            st.session_state["PendingTask"] = {
+                "TaskName" : task,
+                "subject" : subject,
+                "difficulty" : difficulty,
+                "weight" : marksWeight,
+                "confidence" : confidence,
+                "urgency" : urgency,
+                "priority_score" : priority_score
             }
-        st.text("Task Added Successfully")
+            show_popup(task)
+        else:
+            tasks[task] = {"subject" : subject,
+                            "difficulty" : difficulty,
+                            "weight" : marksWeight,
+                            "confidence" : confidence,
+                            "urgency" : urgency,
+                            "priority_score" : priority_score
+                    }
+            st.text("Task Added Successfully")
     st.session_state["tasks"] = tasks
         
 def get_priorityScore(taskName):
@@ -51,7 +92,7 @@ if viewTasks:
     with st.expander("Tasks"):
         for task in OrderedTasks:
             st.write(task + f" , Priority : {(tasks[task]["priority_score"])*100 : .2f}%")
-        
+
 urgency = []
 importance = []
 for task in tasks.keys():
