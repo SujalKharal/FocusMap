@@ -14,6 +14,15 @@ if not "Continue" in st.session_state:
 else:
     tasks = st.session_state["tasks"]
 
+if "DeleteTask" in st.session_state:
+    if st.session_state["DeleteTask"] != None:
+        taskToDelete = st.session_state["DeleteTask"]
+        tasks.pop(taskToDelete, None)
+        st.session_state["DeleteTask"] = None
+        st.session_state["tasks"] = tasks
+
+if not "DeleteTask" in st.session_state:
+    st.session_state["DeleteTask"] = None
 if "OverwriteTask" in st.session_state:
     decision = st.session_state["OverwriteTask"]
     if decision != None:
@@ -24,7 +33,11 @@ if "OverwriteTask" in st.session_state:
             st.session_state["tasks"] = tasks
             st.session_state["OverwriteTask"] = None
             st.session_state["PendingTask"] = None
-            
+        else:
+            st.session_state["OverwriteTask"] = None
+
+if not "visiblity" in st.session_state:
+    st.session_state["visiblity"] = None
 
 if not "OverwriteTask" in st.session_state:
     st.session_state["OverwriteTask"] = None
@@ -82,16 +95,26 @@ with st.form("Data Regarding Task"):
                     }
             st.text("Task Added Successfully")
     st.session_state["tasks"] = tasks
-        
+            
 def get_priorityScore(taskName):
     return tasks[taskName]["priority_score"]
     
 OrderedTasks = sorted(tasks, key = get_priorityScore, reverse = True)
-viewTasks = st.button("View The Tasks Prioritywise")
-if viewTasks: 
-    with st.expander("Tasks"):
-        for task in OrderedTasks:
-            st.write(task + f" , Priority : {(tasks[task]["priority_score"])*100 : .2f}%")
+
+if st.session_state["visiblity"]: 
+    expanded = True
+else:
+    expanded = False
+with st.expander("Tasks", expanded = expanded):
+    if tasks == {}:
+        st.write("No Tasks Have Been Added")
+        st.session_state["visiblity"] = True
+    for task in OrderedTasks:
+        st.write(task + f" , Priority : {(tasks[task]["priority_score"])*100 : .2f}%")
+        if st.button(f"Delete the task, {task}"):
+            st.session_state["DeleteTask"] = task
+            print("Deleting Button Activated")
+            st.session_state["tasks"] = tasks
 
 urgency = []
 importance = []
@@ -139,3 +162,4 @@ ax.text(0.2,0.7,"Important", fontsize=10,color = "grey")
 ax.text(0.7,0.2,"Urgent!!", fontsize=10,color = "grey")
 ax.text(0.6,0.7,"First Priority(DO NOW)", fontsize=10,color = "grey")
 st.pyplot(fig)
+
