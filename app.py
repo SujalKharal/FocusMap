@@ -14,13 +14,8 @@ if not "Continue" in st.session_state:
 else:
     tasks = st.session_state["tasks"]
 
-if "DeleteTask" in st.session_state:
-    if st.session_state["DeleteTask"] != None:
-        taskToDelete = st.session_state["DeleteTask"]
-        tasks.pop(taskToDelete, None)
-        st.session_state["DeleteTask"] = None
-        st.session_state["tasks"] = tasks
-
+if not "LastHadDeleted" in st.session_state:
+    st.session_state["LastHadDeleted"] = False
 if not "DeleteTask" in st.session_state:
     st.session_state["DeleteTask"] = None
 if "OverwriteTask" in st.session_state:
@@ -60,7 +55,7 @@ with st.form("Data Regarding Task"):
     subject = st.text_input("Enter The Subject")
     task = st.text_input("Enter The Task Name")
     difficulty = st.number_input("Enter The Difficulty On The Scale Of 1-5", min_value = 1, max_value = 5)
-    marksWeight = st.number_input("Enter The Marks Weight", min_value=0)
+    marksWeight = st.number_input("Enter The Marks Weight On The Scale Of 1-25", min_value=0, max_value = 25)
     confidence = st.number_input("Enter The Confidence You Possess On The Scale of 1-5", min_value = 1, max_value = 5)
     urgency = st.number_input("Enter The Amount Of Days You Have To Do This Task(deadline)",min_value = 1)
     if marksWeight > 25:
@@ -115,7 +110,16 @@ with st.expander("Tasks", expanded = expanded):
             st.session_state["DeleteTask"] = task
             print("Deleting Button Activated")
             st.session_state["tasks"] = tasks
-
+            if "DeleteTask" in st.session_state:
+                if st.session_state["DeleteTask"] != None:
+                    taskToDelete = st.session_state["DeleteTask"]
+                    st.session_state["visiblity"] = True
+                    tasks.pop(taskToDelete, None)
+                    st.session_state["DeleteTask"] = None
+                    st.session_state["tasks"] = tasks
+                    st.session_state["LastHadDeleted"] = True
+                    
+    
 urgency = []
 importance = []
 for task in tasks.keys():
@@ -163,3 +167,6 @@ ax.text(0.7,0.2,"Urgent!!", fontsize=10,color = "grey")
 ax.text(0.6,0.7,"First Priority(DO NOW)", fontsize=10,color = "grey")
 st.pyplot(fig)
 
+if st.session_state["LastHadDeleted"] == True:
+    st.session_state["LastHadDeleted"] = False
+    st.rerun()
